@@ -1,0 +1,22 @@
+# Python & caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Downloaded OpenML cache & large model checkpoints
+data/openml_cache/
+results/*.pt
+
+# Streamlit / local secrets
+.streamlit/secrets.toml
+.env

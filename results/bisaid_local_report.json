@@ -1,0 +1,92 @@
+{
+  "dataset": "bisaid",
+  "predicted_class": 0,
+  "predicted_label": "Class 0 (High Risk)",
+  "true_label": 3,
+  "probabilities": {
+    "Class 0 (High Risk)": 0.57762,
+    "Class 1 (Low Risk)": 0.03813,
+    "Class 2 (Moderate Risk)": 0.23387,
+    "Class 3 (Elevated Risk)": 0.15038
+  },
+  "explained_class": "Class 1 (Low Risk)",
+  "base_value": 0.51441,
+  "explained_probability": 0.03813,
+  "top_supporting_factors": [
+    {
+      "feature": "Province",
+      "value": "Province_29",
+      "shap_value": 0.05247
+    },
+    {
+      "feature": "Sector",
+      "value": "Agriculture",
+      "shap_value": 0.0287
+    },
+    {
+      "feature": "Total Assets",
+      "value": 668.11,
+      "shap_value": 0.02295
+    },
+    {
+      "feature": "City",
+      "value": "City_095",
+      "shap_value": 0.01652
+    }
+  ],
+  "top_opposing_factors": [
+    {
+      "feature": "Financing Needs",
+      "value": 455.22,
+      "shap_value": -0.40791
+    },
+    {
+      "feature": "Annual Sales",
+      "value": 376.01,
+      "shap_value": -0.15883
+    },
+    {
+      "feature": "Labour",
+      "value": 3,
+      "shap_value": -0.03019
+    }
+  ],
+  "all_feature_contributions": [
+    {
+      "feature": "Financing Needs",
+      "value": 455.22,
+      "shap_value": -0.40791
+    },
+    {
+      "feature": "Annual Sales",
+      "value": 376.01,
+      "shap_value": -0.15883
+    },
+    {
+      "feature": "Province",
+      "value": "Province_29",
+      "shap_value": 0.05247
+    },
+    {
+      "feature": "Labour",
+      "value": 3,
+      "shap_value": -0.03019
+    },
+    {
+      "feature": "Sector",
+      "value": "Agriculture",
+      "shap_value": 0.0287
+    },
+    {
+      "feature": "Total Assets",
+      "value": 668.11,
+      "shap_value": 0.02295
+    },
+    {
+      "feature": "City",
+      "value": "City_095",
+      "shap_value": 0.01652
+    }
+  ],
+  "human_readable_summary": "Borrower Self-Assessment Report (BISAID)\nPredicted Outcome : Class 0 (High Risk) (confidence: 57.76%)\nClass Probabilities: Class 0 (High Risk)=57.76%, Class 1 (Low Risk)=3.81%, Class 2 (Moderate Risk)=23.39%, Class 3 (Elevated Risk)=15.04%\nGround Truth Label: Class 3 (Elevated Risk)\nExplained Class   : Class 1 (Low Risk) (base=0.5144 -> pred=0.0381)\n\nTop Factors Supporting Class 1 (Low Risk):\n  + Province = Province_29 (SHAP: +0.0525)\n  + Sector = Agriculture (SHAP: +0.0287)\n  + Total Assets = 668.11 (SHAP: +0.0230)\n  + City = City_095 (SHAP: +0.0165)\n\nTop Factors Pushing Against Class 1 (Low Risk):\n  - Financing Needs = 455.22 (SHAP: -0.4079)\n  - Annual Sales = 376.01 (SHAP: -0.1588)\n  - Labour = 3 (SHAP: -0.0302)"
+}
