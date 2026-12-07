@@ -1,6 +1,7 @@
 # An Enhanced Feature-Tokenized Weighted Loss TabTransformer and Hybrid Ensemble Integrating Explainable AI for Imbalanced Credit Risk Datasets
 
-**Format:** IEEE Access Research Article Structure (Extended from Hartomo et al., *IEEE Access*, vol. 13, pp. 31045–31056, 2025)
+**Contributors:** Neev Jain, Subhesh Kumar, Manish Kaswa, Madhwan Saini, Mudita Kalsan  
+**Document Type:** Project Research Report (Extended from Hartomo et al., *IEEE Access*, vol. 13, pp. 31045–31056, 2025)
 
 ---
 
