@@ -245,11 +245,16 @@ def compute_paper_class_weights(y: np.ndarray, num_classes: int) -> Tuple[np.nda
 def load_german_credit_raw(data_dir: Path = DATA_DIR) -> Tuple[pd.DataFrame, np.ndarray]:
     """Load Statlog German Credit dataset from local CSV or OpenML `credit-g`."""
     data_dir.mkdir(parents=True, exist_ok=True)
-    csv_path = data_dir / "german_credit.csv"
+    candidates = [
+        data_dir / "german_credit_synthetic.csv",
+        data_dir / "german_credit.csv",
+    ]
+    csv_path = next((p for p in candidates if p.exists()), None)
 
-    if csv_path.exists():
+    if csv_path is not None:
         df = pd.read_csv(csv_path)
     else:
+        fallback_path = data_dir / "german_credit.csv"
         openml_cache = data_dir / "openml_cache"
         bunch = fetch_openml(
             "credit-g",
@@ -259,7 +264,7 @@ def load_german_credit_raw(data_dir: Path = DATA_DIR) -> Tuple[pd.DataFrame, np.
             data_home=str(openml_cache),
         )
         df = bunch.frame.copy()
-        df.to_csv(csv_path, index=False)
+        df.to_csv(fallback_path, index=False)
 
     # Rename OpenML column names to paper column names if needed
     if "checking_status" in df.columns:

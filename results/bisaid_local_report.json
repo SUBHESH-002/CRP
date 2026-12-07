@@ -4,78 +4,78 @@
   "predicted_label": "Class 3 (Elevated Risk)",
   "true_label": 3,
   "probabilities": {
-    "Class 0 (High Risk)": 0.03588,
-    "Class 1 (Low Risk)": 0.00775,
-    "Class 2 (Moderate Risk)": 0.0375,
-    "Class 3 (Elevated Risk)": 0.91887
+    "Class 0 (High Risk)": 0.02013,
+    "Class 1 (Low Risk)": 0.00556,
+    "Class 2 (Moderate Risk)": 0.2513,
+    "Class 3 (Elevated Risk)": 0.72301
   },
   "explained_class": "Class 1 (Low Risk)",
-  "base_value": 0.4431,
-  "explained_probability": 0.00775,
+  "base_value": 0.56041,
+  "explained_probability": 0.00556,
   "top_supporting_factors": [],
   "top_opposing_factors": [
     {
-      "feature": "Financing Needs",
-      "value": 455.22,
-      "shap_value": -0.17417
+      "feature": "Annual Sales",
+      "value": 316.92,
+      "shap_value": -0.15815
     },
     {
-      "feature": "Annual Sales",
-      "value": 376.01,
-      "shap_value": -0.13275
+      "feature": "Financing Needs",
+      "value": 323.2,
+      "shap_value": -0.10912
     },
     {
       "feature": "Total Assets",
-      "value": 668.11,
-      "shap_value": -0.03513
+      "value": 510.54,
+      "shap_value": -0.10021
     },
     {
       "feature": "Labour",
-      "value": 3,
-      "shap_value": -0.03347
+      "value": 2,
+      "shap_value": -0.07942
     },
     {
-      "feature": "City",
-      "value": "City_095",
-      "shap_value": -0.02035
+      "feature": "Province",
+      "value": "Province_04",
+      "shap_value": -0.0411
     }
   ],
   "all_feature_contributions": [
     {
-      "feature": "Financing Needs",
-      "value": 455.22,
-      "shap_value": -0.17417
+      "feature": "Annual Sales",
+      "value": 316.92,
+      "shap_value": -0.15815
     },
     {
-      "feature": "Annual Sales",
-      "value": 376.01,
-      "shap_value": -0.13275
+      "feature": "Financing Needs",
+      "value": 323.2,
+      "shap_value": -0.10912
     },
     {
       "feature": "Total Assets",
-      "value": 668.11,
-      "shap_value": -0.03513
+      "value": 510.54,
+      "shap_value": -0.10021
     },
     {
       "feature": "Labour",
-      "value": 3,
-      "shap_value": -0.03347
-    },
-    {
-      "feature": "City",
-      "value": "City_095",
-      "shap_value": -0.02035
-    },
-    {
-      "feature": "Sector",
-      "value": "Agriculture",
-      "shap_value": -0.02009
+      "value": 2,
+      "shap_value": -0.07942
     },
     {
       "feature": "Province",
-      "value": "Province_29",
-      "shap_value": -0.01938
+      "value": "Province_04",
+      "shap_value": -0.0411
+    },
+    {
+      "feature": "Sector",
+      "value": "Fashion",
+      "shap_value": -0.03657
+    },
+    {
+      "feature": "City",
+      "value": "City_136",
+      "shap_value": -0.03028
     }
   ],
-  "human_readable_summary": "Borrower Self-Assessment Report (BISAID)\nPredicted Outcome : Class 3 (Elevated Risk) (confidence: 91.89%)\nClass Probabilities: Class 0 (High Risk)=3.59%, Class 1 (Low Risk)=0.78%, Class 2 (Moderate Risk)=3.75%, Class 3 (Elevated Risk)=91.89%\nGround Truth Label: Class 3 (Elevated Risk)\nExplained Class   : Class 1 (Low Risk) (base=0.4431 -> pred=0.0078)\n\nTop Factors Supporting Class 1 (Low Risk):\n\nTop Factors Pushing Against Class 1 (Low Risk):\n  - Financing Needs = 455.22 (SHAP: -0.1742)\n  - Annual Sales = 376.01 (SHAP: -0.1328)\n  - Total Assets = 668.11 (SHAP: -0.0351)\n  - Labour = 3 (SHAP: -0.0335)\n  - City = City_095 (SHAP: -0.0204)"
+  "human_readable_summary": "Borrower Self-Assessment Report (BISAID)\nPredicted Outcome : Class 3 (Elevated Risk) (confidence: 72.30%)\nClass Probabilities: Class 0 (High Risk)=2.01%, Class 1 (Low Risk)=0.56%, Class 2 (Moderate Risk)=25.13%, Class 3 (Elevated Risk)=72.30%\nGround Truth Label: Class 3 (Elevated Risk)\nExplained Class   : Class 1 (Low Risk) (base=0.5604 -> pred=0.0056)\n\nTop Factors Supporting Class 1 (Low Risk):\n\nTop Factors Pushing Against Class 1 (Low Risk):\n  - Annual Sales = 316.92 (SHAP: -0.1582)\n  - Financing Needs = 323.2 (SHAP: -0.1091)\n  - Total Assets = 510.54 (SHAP: -0.1002)\n  - Labour = 2 (SHAP: -0.0794)\n  - Province = Province_04 (SHAP: -0.0411)"
 }

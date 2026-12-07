@@ -1,18 +1,19 @@
 Borrower Self-Assessment Report (GERMAN)
-Predicted Outcome : Bad Credit (0) (confidence: 63.12%)
-Class Probabilities: Bad Credit (0)=63.12%, Good Credit (1)=36.88%
+Predicted Outcome : Good Credit (1) (confidence: 97.37%)
+Class Probabilities: Bad Credit (0)=2.63%, Good Credit (1)=97.37%
 Ground Truth Label: Good Credit (1)
-Explained Class   : Good Credit (1) (base=0.5425 -> pred=0.3688)
+Explained Class   : Good Credit (1) (base=0.5292 -> pred=0.9737)
 
 Top Factors Supporting Good Credit (1):
-  + Savings account = 100<=X<500 (SHAP: +0.0617)
-  + Credit amount = 2862 (SHAP: +0.0546)
-  + Present employment since = >=7 (SHAP: +0.0311)
-  + Personal status and sex = male single (SHAP: +0.0272)
+  + Duration (months) = 13 (SHAP: +0.1420)
+  + Credit amount = 1025.62 (SHAP: +0.1324)
+  + Age (years) = 46 (SHAP: +0.0880)
+  + Status of existing checking = >=200 (SHAP: +0.0436)
+  + Telephone = none (SHAP: +0.0218)
 
 Top Factors Pushing Against Good Credit (1):
-  - Status of existing checking = 0<=X<200 (SHAP: -0.0853)
-  - Purpose = new car (SHAP: -0.0580)
-  - Duration (months) = 36 (SHAP: -0.0405)
-  - Installment rate = 4 (SHAP: -0.0396)
-  - Property = no known property (SHAP: -0.0280)
+  - Present employment since = unemployed (SHAP: -0.0139)
+  - Job = high qualif/self emp/mgmt (SHAP: -0.0097)
+  - Credit history = no credits/all paid (SHAP: -0.0020)
+  - Property = life insurance (SHAP: -0.0014)
+  - Foreign worker = yes (SHAP: -0.0011)

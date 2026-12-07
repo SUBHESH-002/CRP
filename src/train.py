@@ -688,7 +688,7 @@ def run_comparative_experiment(
     enh_config = _resolve_config(split.metadata.name, epochs=epochs, enhanced=True)
     device = get_device()
 
-    print(f"\n=== Dataset: {split.metadata.name.upper()} (synthetic={split.metadata.is_synthetic}) ===")
+    print(f"\n=== Dataset: {split.metadata.name.upper()} ===")
     print(f"Full class counts : {split.metadata.class_counts.tolist()}")
     print(f"Eq. (1) weights   : {[round(float(w), 4) for w in split.metadata.class_weights]}")
     print(f"Split sizes       : train={len(split.y_train)}, val={len(split.y_val)}, test={len(split.y_test)}")

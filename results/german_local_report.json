@@ -1,165 +1,170 @@
 {
   "dataset": "german",
-  "predicted_class": 0,
-  "predicted_label": "Bad Credit (0)",
+  "predicted_class": 1,
+  "predicted_label": "Good Credit (1)",
   "true_label": 1,
   "probabilities": {
-    "Bad Credit (0)": 0.63116,
-    "Good Credit (1)": 0.36884
+    "Bad Credit (0)": 0.02632,
+    "Good Credit (1)": 0.97368
   },
   "explained_class": "Good Credit (1)",
-  "base_value": 0.54253,
-  "explained_probability": 0.36884,
+  "base_value": 0.52922,
+  "explained_probability": 0.97368,
   "top_supporting_factors": [
     {
-      "feature": "Savings account",
-      "value": "100<=X<500",
-      "shap_value": 0.06166
+      "feature": "Duration (months)",
+      "value": 13,
+      "shap_value": 0.14203
     },
     {
       "feature": "Credit amount",
-      "value": 2862,
-      "shap_value": 0.0546
-    },
-    {
-      "feature": "Present employment since",
-      "value": ">=7",
-      "shap_value": 0.03109
-    },
-    {
-      "feature": "Personal status and sex",
-      "value": "male single",
-      "shap_value": 0.02718
-    }
-  ],
-  "top_opposing_factors": [
-    {
-      "feature": "Status of existing checking",
-      "value": "0<=X<200",
-      "shap_value": -0.08525
-    },
-    {
-      "feature": "Purpose",
-      "value": "new car",
-      "shap_value": -0.05798
-    },
-    {
-      "feature": "Duration (months)",
-      "value": 36,
-      "shap_value": -0.04052
-    },
-    {
-      "feature": "Installment rate",
-      "value": 4,
-      "shap_value": -0.03965
-    },
-    {
-      "feature": "Property",
-      "value": "no known property",
-      "shap_value": -0.02804
-    }
-  ],
-  "all_feature_contributions": [
-    {
-      "feature": "Status of existing checking",
-      "value": "0<=X<200",
-      "shap_value": -0.08525
-    },
-    {
-      "feature": "Savings account",
-      "value": "100<=X<500",
-      "shap_value": 0.06166
-    },
-    {
-      "feature": "Purpose",
-      "value": "new car",
-      "shap_value": -0.05798
-    },
-    {
-      "feature": "Credit amount",
-      "value": 2862,
-      "shap_value": 0.0546
-    },
-    {
-      "feature": "Duration (months)",
-      "value": 36,
-      "shap_value": -0.04052
-    },
-    {
-      "feature": "Installment rate",
-      "value": 4,
-      "shap_value": -0.03965
-    },
-    {
-      "feature": "Present employment since",
-      "value": ">=7",
-      "shap_value": 0.03109
-    },
-    {
-      "feature": "Property",
-      "value": "no known property",
-      "shap_value": -0.02804
-    },
-    {
-      "feature": "Housing",
-      "value": "for free",
-      "shap_value": -0.02788
-    },
-    {
-      "feature": "Personal status and sex",
-      "value": "male single",
-      "shap_value": 0.02718
+      "value": 1025.62,
+      "shap_value": 0.13244
     },
     {
       "feature": "Age (years)",
-      "value": 30,
-      "shap_value": -0.02073
+      "value": 46,
+      "shap_value": 0.08796
+    },
+    {
+      "feature": "Status of existing checking",
+      "value": ">=200",
+      "shap_value": 0.04356
     },
     {
       "feature": "Telephone",
       "value": "none",
-      "shap_value": -0.01705
-    },
+      "shap_value": 0.02178
+    }
+  ],
+  "top_opposing_factors": [
     {
-      "feature": "Number of existing credits",
-      "value": 1,
-      "shap_value": -0.00866
-    },
-    {
-      "feature": "Guarantors",
-      "value": "none",
-      "shap_value": -0.00792
+      "feature": "Present employment since",
+      "value": "unemployed",
+      "shap_value": -0.01387
     },
     {
       "feature": "Job",
-      "value": "skilled",
-      "shap_value": -0.00637
-    },
-    {
-      "feature": "Number of liable people",
-      "value": 1,
-      "shap_value": -0.00217
-    },
-    {
-      "feature": "Other installment plans",
-      "value": "none",
-      "shap_value": -0.00192
-    },
-    {
-      "feature": "Present residence since",
-      "value": 3,
-      "shap_value": -0.00189
+      "value": "high qualif/self emp/mgmt",
+      "shap_value": -0.00972
     },
     {
       "feature": "Credit history",
-      "value": "delayed previously",
-      "shap_value": -0.0015
+      "value": "no credits/all paid",
+      "shap_value": -0.00203
+    },
+    {
+      "feature": "Property",
+      "value": "life insurance",
+      "shap_value": -0.00145
     },
     {
       "feature": "Foreign worker",
       "value": "yes",
-      "shap_value": -0.00068
+      "shap_value": -0.00115
     }
   ],
-  "human_readable_summary": "Borrower Self-Assessment Report (GERMAN)\nPredicted Outcome : Bad Credit (0) (confidence: 63.12%)\nClass Probabilities: Bad Credit (0)=63.12%, Good Credit (1)=36.88%\nGround Truth Label: Good Credit (1)\nExplained Class   : Good Credit (1) (base=0.5425 -> pred=0.3688)\n\nTop Factors Supporting Good Credit (1):\n  + Savings account = 100<=X<500 (SHAP: +0.0617)\n  + Credit amount = 2862 (SHAP: +0.0546)\n  + Present employment since = >=7 (SHAP: +0.0311)\n  + Personal status and sex = male single (SHAP: +0.0272)\n\nTop Factors Pushing Against Good Credit (1):\n  - Status of existing checking = 0<=X<200 (SHAP: -0.0853)\n  - Purpose = new car (SHAP: -0.0580)\n  - Duration (months) = 36 (SHAP: -0.0405)\n  - Installment rate = 4 (SHAP: -0.0396)\n  - Property = no known property (SHAP: -0.0280)"
+  "all_feature_contributions": [
+    {
+      "feature": "Duration (months)",
+      "value": 13,
+      "shap_value": 0.14203
+    },
+    {
+      "feature": "Credit amount",
+      "value": 1025.62,
+      "shap_value": 0.13244
+    },
+    {
+      "feature": "Age (years)",
+      "value": 46,
+      "shap_value": 0.08796
+    },
+    {
+      "feature": "Status of existing checking",
+      "value": ">=200",
+      "shap_value": 0.04356
+    },
+    {
+      "feature": "Telephone",
+      "value": "none",
+      "shap_value": 0.02178
+    },
+    {
+      "feature": "Savings account",
+      "value": "500<=X<1000",
+      "shap_value": 0.01643
+    },
+    {
+      "feature": "Present employment since",
+      "value": "unemployed",
+      "shap_value": -0.01387
+    },
+    {
+      "feature": "Job",
+      "value": "high qualif/self emp/mgmt",
+      "shap_value": -0.00972
+    },
+    {
+      "feature": "Installment rate",
+      "value": 1,
+      "shap_value": 0.00797
+    },
+    {
+      "feature": "Personal status and sex",
+      "value": "female div/dep/mar",
+      "shap_value": 0.00581
+    },
+    {
+      "feature": "Purpose",
+      "value": "business",
+      "shap_value": 0.00461
+    },
+    {
+      "feature": "Housing",
+      "value": "rent",
+      "shap_value": 0.00359
+    },
+    {
+      "feature": "Number of liable people",
+      "value": 1,
+      "shap_value": 0.00345
+    },
+    {
+      "feature": "Credit history",
+      "value": "no credits/all paid",
+      "shap_value": -0.00203
+    },
+    {
+      "feature": "Property",
+      "value": "life insurance",
+      "shap_value": -0.00145
+    },
+    {
+      "feature": "Foreign worker",
+      "value": "yes",
+      "shap_value": -0.00115
+    },
+    {
+      "feature": "Present residence since",
+      "value": 2,
+      "shap_value": 0.00091
+    },
+    {
+      "feature": "Other installment plans",
+      "value": "none",
+      "shap_value": 0.00076
+    },
+    {
+      "feature": "Number of existing credits",
+      "value": 1,
+      "shap_value": 0.00071
+    },
+    {
+      "feature": "Guarantors",
+      "value": "none",
+      "shap_value": 0.0007
+    }
+  ],
+  "human_readable_summary": "Borrower Self-Assessment Report (GERMAN)\nPredicted Outcome : Good Credit (1) (confidence: 97.37%)\nClass Probabilities: Bad Credit (0)=2.63%, Good Credit (1)=97.37%\nGround Truth Label: Good Credit (1)\nExplained Class   : Good Credit (1) (base=0.5292 -> pred=0.9737)\n\nTop Factors Supporting Good Credit (1):\n  + Duration (months) = 13 (SHAP: +0.1420)\n  + Credit amount = 1025.62 (SHAP: +0.1324)\n  + Age (years) = 46 (SHAP: +0.0880)\n  + Status of existing checking = >=200 (SHAP: +0.0436)\n  + Telephone = none (SHAP: +0.0218)\n\nTop Factors Pushing Against Good Credit (1):\n  - Present employment since = unemployed (SHAP: -0.0139)\n  - Job = high qualif/self emp/mgmt (SHAP: -0.0097)\n  - Credit history = no credits/all paid (SHAP: -0.0020)\n  - Property = life insurance (SHAP: -0.0014)\n  - Foreign worker = yes (SHAP: -0.0011)"
 }

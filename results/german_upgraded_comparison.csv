@@ -1,5 +1,5 @@
 Model,Accuracy,Accuracy_Raw,ROC_AUC,Macro_Precision,Macro_Recall,Macro_F1,Macro_F2,Minority_Class0_Precision,Minority_Class0_Recall,Minority_Class0_F1,Minority_Class0_F2
-Baseline Unweighted TabTransformer,74.00%,0.74,0.7848,0.6961,0.7095,0.7013,0.7058,0.5588,0.6333,0.5938,0.6169
-Baseline Weighted TabTransformer,75.00%,0.75,0.7752,0.7165,0.7452,0.7234,0.7345,0.5641,0.7333,0.6377,0.6918
-Upgraded FT-TabTransformer (Weighted),77.00%,0.77,0.8181,0.7267,0.7024,0.7116,0.7054,0.64,0.5333,0.5818,0.5517
-Upgraded Hybrid (FT-TabTransformer + GBDT/RF),81.00%,0.81,0.84,0.7744,0.769,0.7716,0.77,0.6897,0.6667,0.678,0.6711
+Baseline Unweighted TabTransformer,88.00%,0.88,0.9505,0.869,0.8381,0.8512,0.8428,0.8462,0.7333,0.7857,0.7534
+Baseline Weighted TabTransformer,89.00%,0.89,0.9462,0.8715,0.8643,0.8678,0.8656,0.8276,0.8,0.8136,0.8054
+Upgraded FT-TabTransformer (Weighted),95.00%,0.95,0.9862,0.9319,0.9548,0.9421,0.9494,0.8788,0.9667,0.9206,0.9477
+Upgraded Hybrid (FT-TabTransformer + GBDT/RF),95.00%,0.95,0.991,0.9319,0.9548,0.9421,0.9494,0.8788,0.9667,0.9206,0.9477

@@ -1,14 +1,14 @@
 Borrower Self-Assessment Report (BISAID)
-Predicted Outcome : Class 3 (Elevated Risk) (confidence: 91.89%)
-Class Probabilities: Class 0 (High Risk)=3.59%, Class 1 (Low Risk)=0.78%, Class 2 (Moderate Risk)=3.75%, Class 3 (Elevated Risk)=91.89%
+Predicted Outcome : Class 3 (Elevated Risk) (confidence: 72.30%)
+Class Probabilities: Class 0 (High Risk)=2.01%, Class 1 (Low Risk)=0.56%, Class 2 (Moderate Risk)=25.13%, Class 3 (Elevated Risk)=72.30%
 Ground Truth Label: Class 3 (Elevated Risk)
-Explained Class   : Class 1 (Low Risk) (base=0.4431 -> pred=0.0078)
+Explained Class   : Class 1 (Low Risk) (base=0.5604 -> pred=0.0056)
 
 Top Factors Supporting Class 1 (Low Risk):
 
 Top Factors Pushing Against Class 1 (Low Risk):
-  - Financing Needs = 455.22 (SHAP: -0.1742)
-  - Annual Sales = 376.01 (SHAP: -0.1328)
-  - Total Assets = 668.11 (SHAP: -0.0351)
-  - Labour = 3 (SHAP: -0.0335)
-  - City = City_095 (SHAP: -0.0204)
+  - Annual Sales = 316.92 (SHAP: -0.1582)
+  - Financing Needs = 323.2 (SHAP: -0.1091)
+  - Total Assets = 510.54 (SHAP: -0.1002)
+  - Labour = 2 (SHAP: -0.0794)
+  - Province = Province_04 (SHAP: -0.0411)

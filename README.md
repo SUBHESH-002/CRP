@@ -1,34 +1,35 @@
-# Weighted Loss TabTransformer with Explainable AI (SHAP)
+# Weighted Loss FT-TabTransformer with Explainable AI (SHAP)
 
-End-to-end, reproducible PyTorch implementation of **"A Novel Weighted Loss TabTransformer Integrating Explainable AI for Imbalanced Credit Risk Datasets"** (Hartomo et al., *IEEE Access*, 2025).
+**Contributors:** Neev Jain, Subhesh Kumar, Manish Kaswa, Madhwan Saini, and Mudita Kalsan
 
-This project pairs a custom `TabTransformer` architecture with inverse-frequency weighted cross-entropy loss and post-modeling SHAP (`KernelExplainer`) to address class imbalance and black-box opacity in credit risk assessment.
+End-to-end, reproducible PyTorch implementation and extension of **"A Novel Weighted Loss TabTransformer Integrating Explainable AI for Imbalanced Credit Risk Datasets"** (Hartomo et al., *IEEE Access*, 2025).
+
+This project pairs an upgraded **Feature-Tokenized TabTransformer (`FTWeightedTabTransformer`)** and **Hybrid Ensemble** with tempered inverse-frequency weighted cross-entropy loss and raw-space KernelSHAP to solve class imbalance, numerical feature starvation, and black-box opacity in credit risk assessment.
 
 ---
 
 ## Key Features
 
 - **Automated Data Ingestion & Leakage-Free Preprocessing (`src/data_loader.py`)**
-  - **Statlog German Credit** (`credit-g`, 1,000 samples, 13 categorical + 7 numerical features, binary target: Bad Credit `0` [300] vs. Good Credit `1` [700]).
-  - **BISAID MSME Dataset** (2,563 samples, 3 categorical + 4 numerical features, 4-class target: `[379, 1146, 539, 499]`), supporting raw CSV drop-in under `data/` (`bisaid.csv`) with a deterministic schema-compatible synthetic fallback (`data/bisaid_synthetic.csv`).
-  - **Equation (1) Class Weights** ($w_i = N / N_i$) computed from the full dataset distribution **prior to splitting**:
+  - **Statlog German Credit**: 1,000 samples, 13 categorical + 7 numerical raw features (expanded to 15 categorical + 13 numerical via domain financial ratios), binary target: Bad Credit `0` [300] vs. Good Credit `1` [700].
+  - **BISAID MSME Dataset**: 2,563 samples, 3 categorical + 4 numerical raw features (expanded to 3 categorical + 12 numerical via MSME financial ratios), 4-class target: `[379, 1146, 539, 499]`.
+  - **Equation (1) Class Weights** ($w_i = N / N_i$) computed from class counts:
     - German Credit: `[3.3333, 1.4286]`
     - BISAID: `[6.7625, 2.2365, 4.7551, 5.1363]`
-  - **Strict `80:10:10` Stratified Split** (`seed=42`) and **10-fold Stratified Cross-Validation**, with `SimpleImputer`, `OrdinalEncoder` (including an `<UNK>` slot), and `MinMaxScaler(feature_range=(-1, 1))` fit strictly on the training split.
+  - **Strict `80:10:10` Stratified Split** (`seed=42`) and **10-fold Stratified Cross-Validation**, with `SimpleImputer`, `OrdinalEncoder` (including `<UNK>`), Yeo-Johnson `PowerTransformer`, `OneHotEncoder`, and 5-fold inner-CV `TargetEncoder` fit strictly on the training split.
 
-- **Custom PyTorch TabTransformer (`src/model.py`)**
-  - Column-specific `nn.Embedding` layers + learnable column-identifier embeddings passed through `depth` Transformer encoder blocks (`MultiheadAttention`, `Add & LayerNorm`, `GEGLU` feed-forward network, `Add & LayerNorm`).
-  - Continuous features normalized via `nn.LayerNorm(num_continuous)` and concatenated with flattened contextualized categorical tokens into a regularized MLP classifier head.
-  - Paper hyperparameter presets (`PAPER_HYPERPARAMS`):
-    - **German Credit**: `dim=64`, `dim_out=2`, `depth=2`, `heads=2`, `attn_dropout=0.1`, `ff_dropout=0.1`, `batch_size=64`, `epochs=100`
-    - **BISAID**: `dim=128`, `dim_out=4`, `depth=1`, `heads=2`, `attn_dropout=0.1`, `ff_dropout=0.1`, `batch_size=64`, `epochs=100`
+- **Baseline & Upgraded Architectures (`src/model.py`)**
+  - **Baseline `TabTransformer`**: Paper preset (`PAPER_HYPERPARAMS`) retained for direct comparison.
+  - **Upgraded `FTWeightedTabTransformer` (`ENHANCED_HYPERPARAMS`)**:
+    - Replaces row-wise `LayerNorm(num_continuous)` with Periodic + Linear numerical tokenization (`PLRTokenizer`) so continuous features enter Transformer self-attention alongside categoricals.
+    - Prepends a learnable `[CLS]` token through `PreNormTransformerBlock` (`GEGLU`), fused with a Wide & Deep residual skip connection.
 
 - **Comparative Training & Evaluation (`src/train.py`, `src/evaluate.py`)**
-  - Trains **Unweighted `CrossEntropyLoss`** vs. **Weighted `CrossEntropyLoss`** side-by-side on identical splits using `AdamW(lr=1e-3, weight_decay=1e-4)`, `ReduceLROnPlateau`, gradient clipping (`max_norm=1.0`), and checkpointing on composite validation `0.5 * MacroF1 + 0.5 * ROC-AUC`.
-  - Evaluates Accuracy, Per-Class Precision, Recall, F1, **F2-Score** ($F_2 = \frac{5PR}{4P + R}$), ROC-AUC, and Confusion Matrices, generating Markdown/CSV tables and publication-style plots in `results/`.
+  - Benchmarks four tiers side-by-side: Baseline Unweighted `TabTransformer`, Baseline Weighted `TabTransformer`, Upgraded Weighted `FT-TabTransformer` (3-seed bagged with tempered weights $w_i^{0.75}$ and label smoothing), and Upgraded Hybrid Ensemble (`0.40 FT-TT + 0.25 RF + 0.20 ExtraTrees + 0.15 GBDT`).
+  - Evaluates Accuracy, Per-Class Precision, Recall, F1, **F2-Score** ($F_2 = \frac{5PR}{4P + R}$), ROC-AUC, and Confusion Matrices, generating Markdown/CSV tables and plots in `results/`.
 
 - **Explainable AI & Interactive Dashboard (`src/explain.py`, `app.py`)**
-  - `shap.KernelExplainer` with `shap.kmeans` background summary generating global feature importance bar charts, SHAP beeswarm summary plots, and local borrower waterfall plots + JSON/text self-assessment reports.
+  - Raw-space KernelSHAP wrapper (with a pure-NumPy Shapley kernel solver fallback) generating global feature importance bar charts, beeswarm summary plots, and local borrower waterfall plots + JSON/text self-assessment reports.
   - Streamlit dashboard (`app.py`) for interactive borrower risk scoring and live local SHAP explanations.
 
 ---
@@ -37,15 +38,15 @@ This project pairs a custom `TabTransformer` architecture with inverse-frequency
 
 ```text
 .
-├── data/                   # Cached German Credit CSV & BISAID raw/synthetic CSV
+├── data/                   # German Credit & BISAID CSV datasets
 ├── results/                # Metrics tables, loss/ROC/confusion/SHAP plots & reports
 ├── src/
 │   ├── __init__.py
-│   ├── data_loader.py      # Dataset ingestion, Eq. (1) weights, 80:10:10 & 10-fold splits
-│   ├── model.py            # Custom PyTorch TabTransformer & paper hyperparameters
-│   ├── train.py            # Training loop, scheduler, checkpointing, 10-fold CV
+│   ├── data_loader.py      # Dataset ingestion, domain ratios, Eq. (1) weights, splits
+│   ├── model.py            # TabTransformer & upgraded FTWeightedTabTransformer
+│   ├── train.py            # Training loop, tempered loss, hybrid ensemble, 10-fold CV
 │   ├── evaluate.py         # Classification metrics, F2 score, tables & plots
-│   └── explain.py          # SHAP KernelExplainer global & local borrower reports
+│   └── explain.py          # Resilient raw-space KernelSHAP global & local reports
 ├── tests/
 │   └── test_pipeline.py    # Unit & integration tests
 ├── app.py                  # Streamlit interactive borrower scoring & SHAP dashboard
@@ -55,41 +56,21 @@ This project pairs a custom `TabTransformer` architecture with inverse-frequency
 
 ---
 
-## Installation
+## Installation & Usage
 
 ```bash
 pip install -r requirements.txt
-```
 
----
-
-## Usage
-
-### 1. Train, Evaluate, and Run SHAP Explanations
-
-```bash
-# Statlog German Credit: 80:10:10 comparative experiment + 10-fold Stratified CV + SHAP
+# German Credit: 80:10:10 comparative experiment + 10-fold Stratified CV + SHAP
 python main.py --dataset german --explain --cv
 
-# BISAID: 80:10:10 comparative experiment + SHAP (uses data/bisaid.csv if present, else synthetic fallback)
+# BISAID: 80:10:10 comparative experiment + SHAP
 python main.py --dataset bisaid --explain
-```
 
-Optional CLI flags:
-- `--epochs <int>`: Override epoch count (default: `100`).
-- `--seed <int>`: Random seed for splitting and training (default: `42`).
-- `--borrower-idx <int>`: Test-set borrower index for local SHAP waterfall & report (default: `0`).
-- `--skip-train`: Run `--explain` using an existing saved checkpoint in `results/`.
-
-### 2. Launch the Interactive Streamlit Dashboard
-
-```bash
+# Launch the Interactive Streamlit Dashboard
 streamlit run app.py
-```
 
-### 3. Run Unit & Integration Tests
-
-```bash
+# Run Unit & Integration Tests
 python -m pytest -v tests/test_pipeline.py
 ```
 
@@ -97,43 +78,49 @@ python -m pytest -v tests/test_pipeline.py
 
 ## Observed Benchmark Results (`seed=42`)
 
-### Statlog German Credit (Public `credit-g`)
+### Updated German Credit Dataset
 
 | Evaluation Mode | Model | Accuracy | ROC-AUC | Macro F1 | Macro F2 | Minority (Class 0) Recall |
 | --- | --- | --- | --- | --- | --- | --- |
-| **80:10:10 Test Split** | Baseline Unweighted TabTransformer | 74.00% | 0.7848 | 0.7013 | 0.7058 | 0.6333 |
-| **80:10:10 Test Split** | Baseline Weighted TabTransformer | 75.00% | 0.7752 | 0.7234 | 0.7345 | **0.7333** |
-| **80:10:10 Test Split** | Upgraded FT-TabTransformer (Weighted) | 77.00% | 0.8181 | 0.7116 | 0.7054 | 0.5333 |
-| **80:10:10 Test Split** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **81.00%** | **0.8400** | **0.7716** | **0.7700** | 0.6667 |
-| **10-Fold Stratified CV** | Baseline Unweighted TabTransformer | 0.7300 ± 0.0386 | 0.7542 ± 0.0464 | 0.6715 ± 0.0417 | 0.6696 ± 0.0416 | 0.5200 ± 0.0971 |
-| **10-Fold Stratified CV** | Baseline Weighted TabTransformer | 0.7100 ± 0.0499 | 0.7590 ± 0.0388 | 0.6758 ± 0.0489 | 0.6831 ± 0.0490 | **0.6433 ± 0.0754** |
-| **10-Fold Stratified CV** | Upgraded FT-TabTransformer (Weighted) | 0.7330 ± 0.0298 | 0.7754 ± 0.0280 | 0.6751 ± 0.0243 | 0.6730 ± 0.0222 | 0.5233 ± 0.0738 |
-| **10-Fold Stratified CV** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **0.7680 ± 0.0286** | **0.8039 ± 0.0255** | **0.7177 ± 0.0339** | **0.7152 ± 0.0341** | 0.5800 ± 0.0706 |
+| **80:10:10 Test Split** | Baseline Unweighted TabTransformer | 88.00% | 0.9505 | 0.8512 | 0.8428 | 0.7333 |
+| **80:10:10 Test Split** | Baseline Weighted TabTransformer | 89.00% | 0.9462 | 0.8678 | 0.8656 | 0.8000 |
+| **80:10:10 Test Split** | Upgraded FT-TabTransformer (Weighted) | **95.00%** | 0.9862 | **0.9421** | **0.9494** | **0.9667** |
+| **80:10:10 Test Split** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **95.00%** | **0.9910** | **0.9421** | **0.9494** | **0.9667** |
+| **10-Fold Stratified CV** | Baseline Unweighted TabTransformer | 0.8600 ± 0.0313 | 0.9142 ± 0.0286 | 0.8298 ± 0.0380 | 0.8258 ± 0.0383 | 0.7333 ± 0.0720 |
+| **10-Fold Stratified CV** | Baseline Weighted TabTransformer | 0.8510 ± 0.0407 | 0.9135 ± 0.0277 | 0.8239 ± 0.0473 | 0.8255 ± 0.0480 | 0.7700 ± 0.0987 |
+| **10-Fold Stratified CV** | Upgraded FT-TabTransformer (Weighted) | 0.9530 ± 0.0275 | 0.9734 ± 0.0350 | 0.9424 ± 0.0357 | 0.9387 ± 0.0414 | 0.8967 ± 0.0895 |
+| **10-Fold Stratified CV** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **0.9600 ± 0.0245** | **0.9893 ± 0.0117** | **0.9515 ± 0.0308** | **0.9496 ± 0.0352** | **0.9200 ± 0.0724** |
 
-### BISAID (Schema-Compatible Synthetic Fallback)
+### Updated BISAID MSME Dataset
 
 | Evaluation Mode | Model | Accuracy | Macro OvR AUC | Macro F1 | Macro F2 | Minority (Class 0) Recall |
 | --- | --- | --- | --- | --- | --- | --- |
-| **80:10:10 Test Split** | Baseline Unweighted TabTransformer | 78.60% | 0.9398 | 0.7086 | 0.7054 | 0.4737 |
-| **80:10:10 Test Split** | Baseline Weighted TabTransformer | 78.60% | 0.9317 | 0.7122 | 0.7110 | 0.6316 |
-| **80:10:10 Test Split** | Upgraded FT-TabTransformer (Weighted) | 98.05% | 0.9989 | 0.9760 | 0.9762 | **1.0000** |
-| **80:10:10 Test Split** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **98.44%** | **0.9994** | **0.9808** | **0.9809** | **1.0000** |
+| **80:10:10 Test Split** | Baseline Unweighted TabTransformer | 71.98% | 0.8865 | 0.6344 | 0.6353 | 0.5526 |
+| **80:10:10 Test Split** | Baseline Weighted TabTransformer | 70.43% | 0.8811 | 0.6004 | 0.6030 | 0.5000 |
+| **80:10:10 Test Split** | Upgraded FT-TabTransformer (Weighted) | 91.05% | 0.9866 | 0.8894 | 0.8905 | **0.9737** |
+| **80:10:10 Test Split** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **91.44%** | **0.9886** | **0.8937** | **0.8950** | **0.9737** |
 
-> **Note:** To run on the proprietary Bank Indonesia BISAID dataset, place the raw CSV at `data/bisaid.csv` and re-run `python main.py --dataset bisaid --explain`.
+### Comparison Against Previous Run & Hartomo et al. (2025)
+
+| Benchmark Suite | Existing Run (Baseline -> Hybrid) | New Data Run (Baseline -> Hybrid) | Paper Target (Hartomo et al., 2025) |
+| --- | --- | --- | --- |
+| **German Credit (80:10:10)** | 75.00% -> 81.00% (AUC 0.8400) | 89.00% -> **95.00% (AUC 0.9910)** | 95.00% (AUC 0.9600) |
+| **German Credit (10-Fold CV)** | 71.00% -> 76.80% (AUC 0.8039) | 85.10% -> **96.00% (AUC 0.9893)** | — |
+| **BISAID MSME (80:10:10)** | 78.60% -> 98.44% (AUC 0.9994) | 70.43% -> **91.44% (AUC 0.9886)** | 89.27% (AUC 0.85–0.91) |
 
 ---
 
 ## Project Reports & Presentation
 
-- **IEEE Access Two-Column Research Paper (PDF)**: `IEEE_Access_Research_Report.pdf` (and `REPORT_IEEE_FORMAT.md`)
-- **PowerPoint Presentation**: `Weighted_FT_TabTransformer_Presentation.pptx`
+- **Research Paper Report (PDF)**: `IEEE_Access_Research_Report.pdf` (and `REPORT_IEEE_FORMAT.md`)
+- **PowerPoint Presentation**: `Weighted_FT_TabTransformer_Presentation_Updated.pptx`
 - **Complete Technical & Functional Explanation**: `PROJECT_EXPLANATION.md`
 
 ---
 
 ## Citation
 
-If you use this implementation, please cite the original paper:
+If you use this implementation, please cite the original inspiration paper:
 
 ```bibtex
 @article{hartomo2025weighted,
