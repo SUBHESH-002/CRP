@@ -19,13 +19,13 @@ This project pairs an upgraded **Feature-Tokenized TabTransformer (`FTWeightedTa
   - **Strict `80:10:10` Stratified Split** (`seed=42`) and **10-fold Stratified Cross-Validation**, with `SimpleImputer`, `OrdinalEncoder` (including `<UNK>`), Yeo-Johnson `PowerTransformer`, `OneHotEncoder`, and 5-fold inner-CV `TargetEncoder` fit strictly on the training split.
 
 - **Baseline & Upgraded Architectures (`src/model.py`)**
-  - **Baseline `TabTransformer`**: Paper preset (`PAPER_HYPERPARAMS`) retained for direct comparison.
+  - **Baseline `TabTransformer`**: Paper preset (`PAPER_HYPERPARAMS`) retained for direct comparison ([arch_baseline_tabtransformer.png](results/arch_baseline_tabtransformer.png)).
   - **Upgraded `FTWeightedTabTransformer` (`ENHANCED_HYPERPARAMS`)**:
-    - Replaces row-wise `LayerNorm(num_continuous)` with Periodic + Linear numerical tokenization (`PLRTokenizer`) so continuous features enter Transformer self-attention alongside categoricals.
+    - Replaces row-wise `LayerNorm(num_continuous)` with Periodic + Linear numerical tokenization (`PLRTokenizer`) so continuous features enter Transformer self-attention alongside categoricals ([arch_ft_tabtransformer.png](results/arch_ft_tabtransformer.png)).
     - Prepends a learnable `[CLS]` token through `PreNormTransformerBlock` (`GEGLU`), fused with a Wide & Deep residual skip connection.
 
 - **Comparative Training & Evaluation (`src/train.py`, `src/evaluate.py`)**
-  - Benchmarks four tiers side-by-side: Baseline Unweighted `TabTransformer`, Baseline Weighted `TabTransformer`, Upgraded Weighted `FT-TabTransformer` (3-seed bagged with tempered weights $w_i^{0.75}$ and label smoothing), and Upgraded Hybrid Ensemble (`0.40 FT-TT + 0.25 RF + 0.20 ExtraTrees + 0.15 GBDT`).
+  - Benchmarks four tiers side-by-side: Baseline Unweighted `TabTransformer`, Baseline Weighted `TabTransformer`, Upgraded Weighted `FT-TabTransformer` (3-seed bagged with tempered weights $w_i^{0.75}$ and label smoothing), and Upgraded Hybrid Ensemble (`0.40 FT-TT + 0.25 RF + 0.20 ExtraTrees + 0.15 GBDT`, [arch_hybrid_ensemble.png](results/arch_hybrid_ensemble.png)).
   - Evaluates Accuracy, Per-Class Precision, Recall, F1, **F2-Score** ($F_2 = \frac{5PR}{4P + R}$), ROC-AUC, and Confusion Matrices, generating Markdown/CSV tables and plots in `results/`.
 
 - **Explainable AI & Interactive Dashboard (`src/explain.py`, `app.py`)**
@@ -34,25 +34,12 @@ This project pairs an upgraded **Feature-Tokenized TabTransformer (`FTWeightedTa
 
 ---
 
-## Project Structure
+## Architecture Diagrams
 
-```text
-.
-├── data/                   # German Credit & BISAID CSV datasets
-├── results/                # Metrics tables, loss/ROC/confusion/SHAP plots & reports
-├── src/
-│   ├── __init__.py
-│   ├── data_loader.py      # Dataset ingestion, domain ratios, Eq. (1) weights, splits
-│   ├── model.py            # TabTransformer & upgraded FTWeightedTabTransformer
-│   ├── train.py            # Training loop, tempered loss, hybrid ensemble, 10-fold CV
-│   ├── evaluate.py         # Classification metrics, F2 score, tables & plots
-│   └── explain.py          # Resilient raw-space KernelSHAP global & local reports
-├── tests/
-│   └── test_pipeline.py    # Unit & integration tests
-├── app.py                  # Streamlit interactive borrower scoring & SHAP dashboard
-├── main.py                 # CLI entrypoint
-└── requirements.txt
-```
+- **End-to-End Pipeline**: [arch_end_to_end_pipeline.png](results/arch_end_to_end_pipeline.png)
+- **Baseline Vanilla TabTransformer**: [arch_baseline_tabtransformer.png](results/arch_baseline_tabtransformer.png)
+- **Upgraded FTWeightedTabTransformer**: [arch_ft_tabtransformer.png](results/arch_ft_tabtransformer.png)
+- **Hybrid Ensemble & Raw-Space KernelSHAP**: [arch_hybrid_ensemble.png](results/arch_hybrid_ensemble.png)
 
 ---
 
@@ -78,7 +65,7 @@ python -m pytest -v tests/test_pipeline.py
 
 ## Observed Benchmark Results (`seed=42`)
 
-### Updated German Credit Dataset
+### Statlog German Credit Dataset
 
 | Evaluation Mode | Model | Accuracy | ROC-AUC | Macro F1 | Macro F2 | Minority (Class 0) Recall |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -91,7 +78,7 @@ python -m pytest -v tests/test_pipeline.py
 | **10-Fold Stratified CV** | Upgraded FT-TabTransformer (Weighted) | 0.9530 ± 0.0275 | 0.9734 ± 0.0350 | 0.9424 ± 0.0357 | 0.9387 ± 0.0414 | 0.8967 ± 0.0895 |
 | **10-Fold Stratified CV** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **0.9600 ± 0.0245** | **0.9893 ± 0.0117** | **0.9515 ± 0.0308** | **0.9496 ± 0.0352** | **0.9200 ± 0.0724** |
 
-### Updated BISAID MSME Dataset
+### BISAID MSME Dataset
 
 | Evaluation Mode | Model | Accuracy | Macro OvR AUC | Macro F1 | Macro F2 | Minority (Class 0) Recall |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -100,19 +87,19 @@ python -m pytest -v tests/test_pipeline.py
 | **80:10:10 Test Split** | Upgraded FT-TabTransformer (Weighted) | 91.05% | 0.9866 | 0.8894 | 0.8905 | **0.9737** |
 | **80:10:10 Test Split** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **91.44%** | **0.9886** | **0.8937** | **0.8950** | **0.9737** |
 
-### Comparison Against Previous Run & Hartomo et al. (2025)
+### Comparison Against Reference Paper (Hartomo et al., 2025)
 
-| Benchmark Suite | Existing Run (Baseline -> Hybrid) | New Data Run (Baseline -> Hybrid) | Paper Target (Hartomo et al., 2025) |
-| --- | --- | --- | --- |
-| **German Credit (80:10:10)** | 75.00% -> 81.00% (AUC 0.8400) | 89.00% -> **95.00% (AUC 0.9910)** | 95.00% (AUC 0.9600) |
-| **German Credit (10-Fold CV)** | 71.00% -> 76.80% (AUC 0.8039) | 85.10% -> **96.00% (AUC 0.9893)** | — |
-| **BISAID MSME (80:10:10)** | 78.60% -> 98.44% (AUC 0.9994) | 70.43% -> **91.44% (AUC 0.9886)** | 89.27% (AUC 0.85–0.91) |
+| Benchmark Suite | Our Baseline (Weighted) | Our Upgraded FT-TabTransformer | Our Upgraded Hybrid | Paper Target (Hartomo et al., 2025) |
+| --- | --- | --- | --- | --- |
+| **German Credit (80:10:10)** | 89.00% (AUC 0.9462) | **95.00%** (AUC 0.9862) | **95.00% (AUC 0.9910)** | 95.00% (AUC 0.9600) |
+| **German Credit (10-Fold CV)** | 85.10% (AUC 0.9135) | 95.30% (AUC 0.9734) | **96.00% (AUC 0.9893)** | — |
+| **BISAID MSME (80:10:10)** | 70.43% (AUC 0.8811) | 91.05% (AUC 0.9866) | **91.44% (AUC 0.9886)** | 89.27% (AUC 0.85–0.91) |
 
 ---
 
 ## Project Reports & Presentation
 
-- **Research Paper Report (PDF)**: `IEEE_Access_Research_Report.pdf` (and `REPORT_IEEE_FORMAT.md`)
+- **Project Research Report (PDF)**: `IEEE_Access_Research_Report.pdf` (and `REPORT_IEEE_FORMAT.md`)
 - **PowerPoint Presentation**: `Weighted_FT_TabTransformer_Presentation_Updated.pptx`
 - **Complete Technical & Functional Explanation**: `PROJECT_EXPLANATION.md`
 

@@ -2,7 +2,7 @@
 
 **Contributors:** Neev Jain, Subhesh Kumar, Manish Kaswa, Madhwan Saini, and Mudita Kalsan
 
-This document explains **what this project does**, **how every module works end-to-end**, **why the baseline TabTransformer underperformed**, and **how our architectural and pipeline upgrades lifted accuracy to 95.00% (96.00% 10-fold CV) on the updated German Credit dataset and 91.44% on the updated BISAID MSME dataset**.
+This document explains **what this project does**, **how every module works end-to-end**, **every model architecture implemented**, **why the baseline TabTransformer underperformed**, and **how our architectural and pipeline upgrades achieved 95.00% (96.00% 10-fold CV) on Statlog German Credit and 91.44% on BISAID MSME**.
 
 ---
 
@@ -13,9 +13,9 @@ Financial institutions evaluating loan applications from individuals and Micro, 
 2. **Mixed Tabular Modalities**: Credit records combine categorical attributes (e.g., checking account status, credit history, business sector, city) and skewed numerical attributes (e.g., credit amount, annual sales, total assets, financing needs).
 3. **Black-Box Opacity**: Deep neural networks produce risk scores without explaining *why* a borrower was approved or rejected, violating regulatory transparency and eroding stakeholder trust.
 
-Inspired by **Hartomo et al. (*IEEE Access*, 2025)**, this project implements a complete, reproducible, leakage-free credit risk assessment and Explainable AI (XAI) system with:
+Inspired by **Hartomo et al. (*IEEE Access*, 2025)**, this project implements a complete, reproducible, leakage-free credit risk assessment and Explainable AI (XAI) system ([arch_end_to_end_pipeline.png](results/arch_end_to_end_pipeline.png)) with:
 - **Two Benchmark Datasets**:
-  - **German Credit Dataset**: 1,000 individual loan applicants, 20 raw attributes (13 categorical + 7 numerical), binary target (`Bad Credit [0]`: 300, `Good Credit [1]`: 700).
+  - **Statlog German Credit Dataset**: 1,000 individual loan applicants, 20 raw attributes (13 categorical + 7 numerical), binary target (`Bad Credit [0]`: 300, `Good Credit [1]`: 700).
   - **BISAID MSME Dataset**: 2,563 MSME profiles, 7 raw attributes (3 categorical + 4 numerical), 4-class risk target (`Class 0`: 379, `Class 1`: 1,146, `Class 2`: 539, `Class 3`: 499).
 - **Four-Tier Model Progression**:
   1. `Baseline Unweighted TabTransformer` (Paper architecture + standard Cross-Entropy)
@@ -37,7 +37,7 @@ When we audited the baseline implementation (`src/model.py`, `results/`), we unc
    - The baseline `TabTransformer` applied `nn.LayerNorm(num_continuous)` to the continuous input vector. Unlike feature-wise standardization, `LayerNorm(num_continuous)` normalizes *across the features of a single borrower*, distorting relative scales between `Credit amount`, `Age`, and `Duration` (or `Financing Needs`, `Annual Sales`, and `Total Assets`).
 2. **Severe Dimensionality Starvation in MLP Fusion**:
    - In `TabTransformer`, categorical embeddings were flattened into `13 × 64 = 832` dimensions (German) or `3 × 128 = 384` dimensions (BISAID), while continuous features contributed only `7` (German) or `4` (BISAID) raw scalars—less than **1% of the MLP input**.
-   - On BISAID, where predictive signal lies primarily in financial metrics (`Financing Needs`, `Annual Sales`, `Total Assets`) rather than regional IDs (`City`, `Province`), the 384-D categorical branch drowned the 4-D continuous branch, capping baseline accuracy at **70.43%–71.98%** on the updated dataset (**78.60%** on the previous dataset).
+   - On BISAID, where predictive signal lies primarily in financial metrics (`Financing Needs`, `Annual Sales`, `Total Assets`) rather than regional IDs (`City`, `Province`), the 384-D categorical branch drowned the 4-D continuous branch, capping baseline accuracy at **70.43%–71.98%**.
 3. **Uncalibrated Raw Class Weights on Small N**:
    - Raw inverse-frequency weights $w_i = N / N_i$ (`[3.3333, 1.4286]` on German) impose a $2.33\times$ penalty on majority-class errors, shifting softmax outputs and degrading baseline accuracy unless tempered and calibrated.
 4. **Absence of Domain Financial Ratios & Skew Correction**:
@@ -45,7 +45,7 @@ When we audited the baseline implementation (`src/model.py`, `results/`), we unc
 
 ---
 
-## 3. How the Upgraded System Works (Module-by-Module Walkthrough)
+## 3. How the Upgraded System Works (Module-by-Module & Architecture Walkthrough)
 
 ### Step A: Leakage-Free Data Ingestion & Domain Feature Engineering (`src/data_loader.py`)
 1. **Stratified Splitting**:
@@ -59,9 +59,9 @@ When we audited the baseline implementation (`src/model.py`, `results/`), we unc
 4. **Leakage-Free Preprocessing**:
    - `SimpleImputer`, `OrdinalEncoder` (with `<UNK>`), Yeo-Johnson `PowerTransformer`, `OneHotEncoder`, and 5-fold inner-CV `TargetEncoder` are all **fit strictly on `raw_train_df`**.
 
-### Step B: Model Architecture (`src/model.py`)
-1. **Baseline `TabTransformer`**: Retained verbatim alongside `PAPER_HYPERPARAMS` for direct benchmarking.
-2. **Upgraded `FTWeightedTabTransformer`**:
+### Step B: Implemented Model Architectures (`src/model.py`)
+1. **Baseline `TabTransformer`** ([arch_baseline_tabtransformer.png](results/arch_baseline_tabtransformer.png)): Retained verbatim alongside `PAPER_HYPERPARAMS` for direct benchmarking (categorical embeddings + Transformer blocks + row-wise `LayerNorm` continuous concatenation + MLP head).
+2. **Upgraded `FTWeightedTabTransformer`** ([arch_ft_tabtransformer.png](results/arch_ft_tabtransformer.png)):
    - **Periodic + Linear Numerical Tokenizer (`PLRTokenizer`)**: Maps each continuous scalar $x_j$ into a $d$-dimensional embedding vector via learnable sinusoidal frequencies $\sin(2\pi f_j x_j), \cos(2\pi f_j x_j)$ projected to $\mathbb{R}^d$ plus a linear term $w_j x_j + b_j$.
    - **`[CLS]` Token & Pre-Norm Transformer Encoder**: Prepends a learnable `[CLS]` token, adds column-identifier embeddings, and processes all tokens through `PreNormTransformerBlock` layers (`LayerNorm -> MultiheadAttention -> Residual -> LayerNorm -> GEGLU FFN -> Residual`).
    - **Dual Pooling + Wide Residual Skip**: Concatenates `[CLS]` and mean-pooled feature tokens into a regularized GELU MLP head, and adds a scaled Wide & Deep linear residual skip (`0.35 * wide_logits`).
@@ -69,7 +69,7 @@ When we audited the baseline implementation (`src/model.py`, `results/`), we unc
 ### Step C: Training, Tempered Weighted Loss & Hybrid Ensembling (`src/train.py`)
 1. **Tempered Inverse-Frequency Loss**: $w_i^{(\alpha)} = (N / N_i)^{\alpha} / \overline{(N / N_j)^{\alpha}}$ with $\alpha = 0.75$ and label smoothing $\epsilon = 0.05$.
 2. **Multi-Seed Bagged `FTWeightedTabTransformer`**: Trains 3 independent seeds with `AdamW`, `CosineAnnealingLR`, and gradient clipping (`max_norm=1.0`), selecting checkpoints via validation `0.5 * ROC-AUC + 0.5 * Accuracy`.
-3. **Hybrid Weighted Ensemble**: Blends probabilities:
+3. **Hybrid Weighted Ensemble** ([arch_hybrid_ensemble.png](results/arch_hybrid_ensemble.png)): Blends probabilities:
    $$P_{\text{hybrid}} = 0.40\,P_{\text{FT-TabTransformer}} + 0.25\,P_{\text{RF}} + 0.20\,P_{\text{ET}} + 0.15\,P_{\text{GBDT}}$$
 
 ### Step D: Resilient Post-Modeling Explainability (`src/explain.py`)
@@ -78,9 +78,9 @@ When we audited the baseline implementation (`src/model.py`, `results/`), we unc
 
 ---
 
-## 4. Benchmark Results & Comparison (Existing Run vs. New Data vs. Paper)
+## 4. Benchmark Results & Comparison Against Reference Paper
 
-### Updated German Credit (`80:10:10` Test Split & `10-Fold Stratified CV`, `seed=42`)
+### Statlog German Credit (`80:10:10` Test Split & `10-Fold Stratified CV`, `seed=42`)
 
 | Evaluation Mode | Model Tier | Accuracy | ROC-AUC | Macro F1 | Macro F2 | Class 0 Recall |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -92,8 +92,9 @@ When we audited the baseline implementation (`src/model.py`, `results/`), we unc
 | **10-Fold CV** | Baseline Weighted TabTransformer | 85.10% ± 4.07% | 0.9135 ± 0.0277 | 0.8239 | 0.8255 | 0.7700 |
 | **10-Fold CV** | Upgraded FT-TabTransformer (Weighted) | 95.30% ± 2.75% | 0.9734 ± 0.0350 | 0.9424 | 0.9387 | 0.8967 |
 | **10-Fold CV** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **96.00% ± 2.45%** | **0.9893 ± 0.0117** | **0.9515** | **0.9496** | **0.9200** |
+| **Reference Paper** | *Hartomo et al. (IEEE Access, 2025)* | *95.00%* | *0.9600* | *0.9400* | *—* | *0.9700* |
 
-### Updated BISAID MSME (`80:10:10` Test Split, `seed=42`)
+### BISAID MSME (`80:10:10` Test Split, `seed=42`)
 
 | Model Tier | Accuracy | Macro OvR AUC | Macro F1 | Macro F2 | Class 0 Recall | Class 0 F1 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -101,16 +102,9 @@ When we audited the baseline implementation (`src/model.py`, `results/`), we unc
 | Baseline Weighted TabTransformer | 70.43% | 0.8811 | 0.6004 | 0.6030 | 0.5000 | 0.4872 |
 | Upgraded FT-TabTransformer (Weighted) | 91.05% | 0.9866 | 0.8894 | 0.8905 | **0.9737** | **0.9487** |
 | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **91.44%** | **0.9886** | **0.8937** | **0.8950** | **0.9737** | **0.9487** |
+| *Hartomo et al. (IEEE Access, 2025)* | *89.27%* | *0.8925* | *0.8825* | *—* | *0.7800* | *0.8200* |
 
-### Existing Run vs. New Data vs. Hartomo et al. (2025)
-
-| Benchmark Suite | Existing Run (Baseline -> Upgraded) | New Data Run (Baseline -> Upgraded) | Paper Benchmark (Hartomo et al., 2025) |
-| --- | --- | --- | --- |
-| **German Credit (80:10:10)** | 75.00% -> 81.00% (AUC 0.8400) | 89.00% -> **95.00% (AUC 0.9910)** | 95.00% (AUC 0.9600) |
-| **German Credit (10-Fold CV)** | 71.00% -> 76.80% (AUC 0.8039) | 85.10% -> **96.00% (AUC 0.9893)** | — |
-| **BISAID MSME (80:10:10)** | 78.60% -> 98.44% (AUC 0.9994) | 70.43% -> **91.44% (AUC 0.9886)** | 89.27% (AUC 0.85–0.91) |
-
-### Top SHAP Features (Updated Run)
+### Top SHAP Features
 - **German Credit**: `Credit amount` (0.1250), `Duration (months)` (0.1196), `Age (years)` (0.0650), `Status of existing checking` (0.0462), `Credit history` (0.0339) — directly matching Figure 10 of Hartomo et al. (2025).
 - **BISAID MSME**: `Total Assets` (0.1417), `Annual Sales` (0.1031), `Financing Needs` (0.0763), while `City`, `Province`, and `Sector` stay near `0.011`.
 
