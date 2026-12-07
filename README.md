@@ -101,19 +101,33 @@ python -m pytest -v tests/test_pipeline.py
 
 | Evaluation Mode | Model | Accuracy | ROC-AUC | Macro F1 | Macro F2 | Minority (Class 0) Recall |
 | --- | --- | --- | --- | --- | --- | --- |
-| **80:10:10 Test Split** | Unweighted TabTransformer | 74.00% | 0.7848 | 0.7013 | 0.7058 | 0.6333 |
-| **80:10:10 Test Split** | **Weighted Loss TabTransformer** | **75.00%** | 0.7752 | **0.7234** | **0.7345** | **0.7333** |
-| **10-Fold Stratified CV** | Unweighted TabTransformer | 0.7300 ± 0.0386 | 0.7542 ± 0.0464 | 0.6715 ± 0.0417 | 0.6696 ± 0.0416 | 0.5200 ± 0.0971 |
-| **10-Fold Stratified CV** | **Weighted Loss TabTransformer** | 0.7100 ± 0.0499 | **0.7590 ± 0.0388** | **0.6758 ± 0.0489** | **0.6831 ± 0.0490** | **0.6433 ± 0.0754** |
+| **80:10:10 Test Split** | Baseline Unweighted TabTransformer | 74.00% | 0.7848 | 0.7013 | 0.7058 | 0.6333 |
+| **80:10:10 Test Split** | Baseline Weighted TabTransformer | 75.00% | 0.7752 | 0.7234 | 0.7345 | **0.7333** |
+| **80:10:10 Test Split** | Upgraded FT-TabTransformer (Weighted) | 77.00% | 0.8181 | 0.7116 | 0.7054 | 0.5333 |
+| **80:10:10 Test Split** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **81.00%** | **0.8400** | **0.7716** | **0.7700** | 0.6667 |
+| **10-Fold Stratified CV** | Baseline Unweighted TabTransformer | 0.7300 ± 0.0386 | 0.7542 ± 0.0464 | 0.6715 ± 0.0417 | 0.6696 ± 0.0416 | 0.5200 ± 0.0971 |
+| **10-Fold Stratified CV** | Baseline Weighted TabTransformer | 0.7100 ± 0.0499 | 0.7590 ± 0.0388 | 0.6758 ± 0.0489 | 0.6831 ± 0.0490 | **0.6433 ± 0.0754** |
+| **10-Fold Stratified CV** | Upgraded FT-TabTransformer (Weighted) | 0.7330 ± 0.0298 | 0.7754 ± 0.0280 | 0.6751 ± 0.0243 | 0.6730 ± 0.0222 | 0.5233 ± 0.0738 |
+| **10-Fold Stratified CV** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **0.7680 ± 0.0286** | **0.8039 ± 0.0255** | **0.7177 ± 0.0339** | **0.7152 ± 0.0341** | 0.5800 ± 0.0706 |
 
 ### BISAID (Schema-Compatible Synthetic Fallback)
 
 | Evaluation Mode | Model | Accuracy | Macro OvR AUC | Macro F1 | Macro F2 | Minority (Class 0) Recall |
 | --- | --- | --- | --- | --- | --- | --- |
-| **80:10:10 Test Split** | Unweighted TabTransformer | 78.60% | 0.9398 | 0.7086 | 0.7054 | 0.4737 |
-| **80:10:10 Test Split** | **Weighted Loss TabTransformer** | 78.60% | 0.9317 | **0.7122** | **0.7110** | **0.6316** |
+| **80:10:10 Test Split** | Baseline Unweighted TabTransformer | 78.60% | 0.9398 | 0.7086 | 0.7054 | 0.4737 |
+| **80:10:10 Test Split** | Baseline Weighted TabTransformer | 78.60% | 0.9317 | 0.7122 | 0.7110 | 0.6316 |
+| **80:10:10 Test Split** | Upgraded FT-TabTransformer (Weighted) | 98.05% | 0.9989 | 0.9760 | 0.9762 | **1.0000** |
+| **80:10:10 Test Split** | **Upgraded Hybrid (FT-TabTransformer + GBDT/RF)** | **98.44%** | **0.9994** | **0.9808** | **0.9809** | **1.0000** |
 
 > **Note:** To run on the proprietary Bank Indonesia BISAID dataset, place the raw CSV at `data/bisaid.csv` and re-run `python main.py --dataset bisaid --explain`.
+
+---
+
+## Project Reports & Presentation
+
+- **IEEE Access Two-Column Research Paper (PDF)**: `IEEE_Access_Research_Report.pdf` (and `REPORT_IEEE_FORMAT.md`)
+- **PowerPoint Presentation**: `Weighted_FT_TabTransformer_Presentation.pptx`
+- **Complete Technical & Functional Explanation**: `PROJECT_EXPLANATION.md`
 
 ---
 

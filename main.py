@@ -11,6 +11,7 @@ from src.train import (
     RESULTS_DIR,
     get_device,
     load_checkpoint,
+    load_hybrid_bundle,
     run_comparative_experiment,
     run_cross_validation,
 )
@@ -69,7 +70,7 @@ def main() -> None:
     data_dir = Path(DATA_DIR)
 
     split = None
-    weighted_model = None
+    explain_model = None
 
     if not args.skip_train:
         exp_out = run_comparative_experiment(
@@ -80,7 +81,7 @@ def main() -> None:
             results_dir=results_dir,
         )
         split = exp_out["split"]
-        weighted_model = exp_out["weighted_out"].model
+        explain_model = exp_out.get("hybrid_bundle", exp_out["weighted_out"].model)
 
     if args.cv:
         run_cross_validation(
@@ -95,16 +96,21 @@ def main() -> None:
     if args.explain:
         if split is None:
             split = prepare_stratified_split(args.dataset, seed=args.seed, data_dir=data_dir)
-        if weighted_model is None:
+        if explain_model is None:
+            hyb_path = results_dir / f"{args.dataset}_hybrid_bundle.pkl"
+            ft_path = results_dir / f"{args.dataset}_ft_weighted_best.pt"
             ckpt_path = results_dir / f"{args.dataset}_weighted_best.pt"
-            if not ckpt_path.exists():
+            if hyb_path.exists() and ft_path.exists():
+                explain_model = load_hybrid_bundle(args.dataset, results_dir=results_dir, device=get_device())
+            elif ckpt_path.exists():
+                explain_model, _ = load_checkpoint(ckpt_path, device=get_device())
+            else:
                 raise FileNotFoundError(
-                    f"Weighted checkpoint not found at {ckpt_path}. Run without --skip-train first."
+                    f"No trained checkpoint found under {results_dir}. Run without --skip-train first."
                 )
-            weighted_model, _ = load_checkpoint(ckpt_path, device=get_device())
 
         run_shap_analysis(
-            model=weighted_model,
+            model=explain_model,
             split=split,
             results_dir=results_dir,
             device=get_device(),

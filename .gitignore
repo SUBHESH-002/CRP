@@ -12,10 +12,12 @@ env/
 Thumbs.db
 .vscode/
 .idea/
+~$*
 
 # Downloaded OpenML cache & large model checkpoints
 data/openml_cache/
 results/*.pt
+results/*.pkl
 
 # Streamlit / local secrets
 .streamlit/secrets.toml

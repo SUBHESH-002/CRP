@@ -1,35 +1,35 @@
-"""Interactive Streamlit dashboard for Weighted Loss TabTransformer borrower scoring & SHAP XAI."""
+"""Interactive Streamlit dashboard for Upgraded Weighted Loss FT-TabTransformer + SHAP XAI."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import pandas as pd
-import shap
 import streamlit as st
 
 from src.data_loader import DATA_DIR, prepare_stratified_split
-from src.explain import build_kernel_explainer, explain_single_borrower
-from src.train import RESULTS_DIR, get_device, load_checkpoint
+from src.explain import build_kernel_explainer, explain_single_borrower, plot_waterfall_figure
+from src.train import RESULTS_DIR, get_device, load_checkpoint, load_hybrid_bundle
 
 st.set_page_config(
-    page_title="Weighted TabTransformer Credit Risk XAI",
+    page_title="Weighted FT-TabTransformer Credit Risk XAI",
     layout="wide",
 )
 
-st.title("Weighted Loss TabTransformer + Explainable AI (Credit Risk)")
+st.title("Upgraded Weighted Loss FT-TabTransformer + Explainable AI (Credit Risk)")
 st.caption(
-    "Implementation of Hartomo et al. (IEEE Access 2025): "
-    "Inverse-frequency weighted cross-entropy + TabTransformer + SHAP KernelExplainer"
+    "Extended from Hartomo et al. (IEEE Access 2025): "
+    "PLR Numerical Tokenization + Domain Ratios + Tempered Weighted Loss + Hybrid Ensemble + KernelSHAP"
 )
 
 dataset_name = st.sidebar.selectbox("Dataset", options=["german", "bisaid"], index=0)
+hyb_path = Path(RESULTS_DIR) / f"{dataset_name}_hybrid_bundle.pkl"
+ft_path = Path(RESULTS_DIR) / f"{dataset_name}_ft_weighted_best.pt"
 ckpt_path = Path(RESULTS_DIR) / f"{dataset_name}_weighted_best.pt"
 
-if not ckpt_path.exists():
+if not (hyb_path.exists() and ft_path.exists()) and not ckpt_path.exists():
     st.warning(
-        f"Trained checkpoint not found at `{ckpt_path}`. "
+        f"Trained checkpoint not found in `{RESULTS_DIR}`. "
         f"Run `python main.py --dataset {dataset_name} --explain` first."
     )
     st.stop()
@@ -39,14 +39,28 @@ if not ckpt_path.exists():
 def load_assets(ds_name: str):
     device = get_device()
     split = prepare_stratified_split(ds_name, seed=42, data_dir=DATA_DIR)
-    model, ckpt = load_checkpoint(Path(RESULTS_DIR) / f"{ds_name}_weighted_best.pt", device=device)
-    explainer, wrapper = build_kernel_explainer(model, split, device=device, kmeans_k=25)
-    return split, model, ckpt, explainer, wrapper
+    h_p = Path(RESULTS_DIR) / f"{ds_name}_hybrid_bundle.pkl"
+    f_p = Path(RESULTS_DIR) / f"{ds_name}_ft_weighted_best.pt"
+    if h_p.exists() and f_p.exists():
+        predictor = load_hybrid_bundle(ds_name, results_dir=Path(RESULTS_DIR), device=device)
+        explainer, wrapper = build_kernel_explainer(
+            predictor, split, device=device, kmeans_k=20, raw_space=True
+        )
+    else:
+        predictor, _ = load_checkpoint(
+            Path(RESULTS_DIR) / f"{ds_name}_weighted_best.pt", device=device
+        )
+        explainer, wrapper = build_kernel_explainer(
+            predictor, split, device=device, kmeans_k=20, raw_space=False
+        )
+    return split, predictor, explainer, wrapper
 
 
-split, model, ckpt, explainer, wrapper = load_assets(dataset_name)
+split, predictor, explainer, wrapper = load_assets(dataset_name)
 
-tab_score, tab_bench = st.tabs(["Borrower Risk Scoring & Local SHAP", "Benchmark Metrics & Global Plots"])
+tab_score, tab_bench = st.tabs(
+    ["Borrower Risk Scoring & Local SHAP", "Benchmark Metrics & Global Plots"]
+)
 
 with tab_score:
     st.subheader("Select or Customize Borrower Profile")
@@ -70,7 +84,9 @@ with tab_score:
                 default_val = str(base_row[col])
                 if default_val not in options:
                     options = [default_val] + options
-                user_input[col] = st.selectbox(col, options=options, index=options.index(default_val))
+                user_input[col] = st.selectbox(
+                    col, options=options, index=options.index(default_val)
+                )
 
         with col_right:
             st.markdown("**Numerical Attributes**")
@@ -114,20 +130,26 @@ with tab_score:
 
         with m2:
             st.markdown("### Local SHAP Waterfall Explanation")
-            fig = plt.figure(figsize=(8, 5))
-            shap.plots.waterfall(explanation, max_display=12, show=False)
+            fig = plot_waterfall_figure(
+                explanation,
+                title=f"Local Explanation ({split.metadata.class_names[target_class]})",
+                max_display=12,
+            )
             st.pyplot(fig, clear_figure=True)
 
 with tab_bench:
     st.subheader(f"{dataset_name.upper()} Comparative Evaluation Artifacts")
-    comp_csv = Path(RESULTS_DIR) / f"{dataset_name}_comparison.csv"
+    up_csv = Path(RESULTS_DIR) / f"{dataset_name}_upgraded_comparison.csv"
+    comp_csv = up_csv if up_csv.exists() else Path(RESULTS_DIR) / f"{dataset_name}_comparison.csv"
     if comp_csv.exists():
         st.dataframe(pd.read_csv(comp_csv), use_container_width=True)
 
     img_cols = st.columns(2)
     for col_widget, fname, caption in [
-        (img_cols[0], f"{dataset_name}_loss_curves.png", "Training vs. Validation Loss"),
-        (img_cols[1], f"{dataset_name}_roc_curves.png", "Unweighted vs. Weighted ROC Curves"),
+        (img_cols[0], f"{dataset_name}_improvement_summary.png", "Model Progression Summary"),
+        (img_cols[1], f"{dataset_name}_upgraded_roc_curves.png", "Upgraded ROC Curve Progression"),
+        (img_cols[0], f"{dataset_name}_upgraded_confusion_matrices.png", "Confusion Matrices"),
+        (img_cols[1], f"{dataset_name}_loss_curves.png", "Baseline Loss Curves"),
         (img_cols[0], f"{dataset_name}_shap_bar.png", "Global SHAP Feature Importance"),
         (img_cols[1], f"{dataset_name}_shap_beeswarm.png", "SHAP Beeswarm Summary"),
     ]:

@@ -24,7 +24,7 @@ import pandas as pd
 from sklearn.datasets import fetch_openml
 from sklearn.impute import SimpleImputer
 from sklearn.model_selection import StratifiedKFold, train_test_split
-from sklearn.preprocessing import MinMaxScaler, OrdinalEncoder
+from sklearn.preprocessing import MinMaxScaler, OneHotEncoder, OrdinalEncoder, PowerTransformer, TargetEncoder
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
@@ -156,10 +156,33 @@ class PreparedSplit:
     num_imputer: SimpleImputer
     cat_encoder: OrdinalEncoder
     num_scaler: MinMaxScaler
+    # Upgraded leakage-free engineered & transformed views (fit strictly on train)
+    eng_cat_cols: List[str] = None  # type: ignore[assignment]
+    eng_num_cols: List[str] = None  # type: ignore[assignment]
+    eng_cat_cardinalities: List[int] = None  # type: ignore[assignment]
+    X_train_eng_cat: np.ndarray = None  # type: ignore[assignment]
+    X_train_eng_num: np.ndarray = None  # type: ignore[assignment]
+    X_val_eng_cat: np.ndarray = None  # type: ignore[assignment]
+    X_val_eng_num: np.ndarray = None  # type: ignore[assignment]
+    X_test_eng_cat: np.ndarray = None  # type: ignore[assignment]
+    X_test_eng_num: np.ndarray = None  # type: ignore[assignment]
+    X_train_hybrid: np.ndarray = None  # type: ignore[assignment]
+    X_val_hybrid: np.ndarray = None  # type: ignore[assignment]
+    X_test_hybrid: np.ndarray = None  # type: ignore[assignment]
+    eng_cat_imputer: Optional[SimpleImputer] = None
+    eng_num_imputer: Optional[SimpleImputer] = None
+    eng_cat_encoder: Optional[OrdinalEncoder] = None
+    eng_power_scaler: Optional[PowerTransformer] = None
+    eng_ohe: Optional[OneHotEncoder] = None
+    eng_target_encoder: Optional[TargetEncoder] = None
 
     @property
     def feature_names(self) -> List[str]:
         return self.metadata.cat_cols + self.metadata.num_cols
+
+    @property
+    def eng_feature_names(self) -> List[str]:
+        return (self.eng_cat_cols or []) + (self.eng_num_cols or [])
 
     def transform_df(self, df: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray]:
         """Transform a raw DataFrame using the fitted train-only preprocessors."""
@@ -177,6 +200,28 @@ class PreparedSplit:
         num_imp = self.num_imputer.transform(num_df)
         num_scaled = self.num_scaler.transform(num_imp).astype(np.float32)
         return cat_enc, num_scaled
+
+    def transform_engineered_df(
+        self, df: pd.DataFrame
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Transform raw DataFrame into (eng_cat, eng_num, hybrid_features) using train-fit preprocessors."""
+        eng_df, eng_cat_cols, eng_num_cols = engineer_domain_features(df, self.metadata.name)
+        cat_imp = self.eng_cat_imputer.transform(eng_df[eng_cat_cols].astype(str))
+        cat_enc = self.eng_cat_encoder.transform(cat_imp).astype(np.int64)
+        for j, card in enumerate(self.eng_cat_cardinalities):
+            unk_idx = card - 1
+            cat_enc[:, j] = np.where(cat_enc[:, j] < 0, unk_idx, cat_enc[:, j])
+            cat_enc[:, j] = np.clip(cat_enc[:, j], 0, unk_idx)
+
+        num_imp = self.eng_num_imputer.transform(eng_df[eng_num_cols].astype(float))
+        num_scaled = self.eng_power_scaler.transform(num_imp).astype(np.float32)
+
+        ohe_feat = self.eng_ohe.transform(cat_imp)
+        te_feat = self.eng_target_encoder.transform(
+            pd.DataFrame(cat_imp, columns=eng_cat_cols)
+        )
+        hybrid_feat = np.hstack([ohe_feat, te_feat, num_scaled]).astype(np.float32)
+        return cat_enc, num_scaled, hybrid_feat
 
 
 def compute_paper_class_weights(y: np.ndarray, num_classes: int) -> Tuple[np.ndarray, np.ndarray]:
@@ -432,6 +477,67 @@ def load_raw_dataset(dataset_name: str, data_dir: Path = DATA_DIR) -> Tuple[pd.D
     return df, y, metadata
 
 
+def engineer_domain_features(
+    df: pd.DataFrame, dataset_name: str
+) -> Tuple[pd.DataFrame, List[str], List[str]]:
+    """Create domain-specific financial ratios, log-transforms, and interaction features."""
+    d = df.copy()
+    name = dataset_name.strip().lower()
+    if name == "german":
+        dur = np.maximum(d["Duration (months)"].astype(float), 1.0)
+        amt = np.maximum(d["Credit amount"].astype(float), 0.0)
+        age = np.maximum(d["Age (years)"].astype(float), 1.0)
+        inst = d["Installment rate"].astype(float)
+        d["Credit per Month"] = amt / dur
+        d["Monthly Burden"] = d["Credit per Month"] * inst
+        d["Credit per Age"] = amt / age
+        d["Age to Duration"] = (age * 12.0) / dur
+        d["Log Credit Amount"] = np.log1p(amt)
+        d["Log Duration"] = np.log1p(dur)
+        d["Checking x History"] = (
+            d["Status of existing checking"].astype(str) + "__" + d["Credit history"].astype(str)
+        )
+        d["Checking x Savings"] = (
+            d["Status of existing checking"].astype(str) + "__" + d["Savings account"].astype(str)
+        )
+        cat_cols = list(GERMAN_CAT_COLS) + ["Checking x History", "Checking x Savings"]
+        num_cols = list(GERMAN_NUM_COLS) + [
+            "Credit per Month",
+            "Monthly Burden",
+            "Credit per Age",
+            "Age to Duration",
+            "Log Credit Amount",
+            "Log Duration",
+        ]
+        return d, cat_cols, num_cols
+    if name == "bisaid":
+        fin = np.maximum(d["Financing Needs"].astype(float), 0.0)
+        sales = np.maximum(d["Annual Sales"].astype(float), 1.0)
+        assets = np.maximum(d["Total Assets"].astype(float), 1.0)
+        labour = np.maximum(d["Labour"].astype(float), 1.0)
+        d["Financing to Sales"] = fin / sales
+        d["Financing to Assets"] = fin / assets
+        d["Assets to Sales"] = assets / sales
+        d["Sales per Labour"] = sales / labour
+        d["Assets per Labour"] = assets / labour
+        d["Log Financing Needs"] = np.log1p(fin)
+        d["Log Annual Sales"] = np.log1p(sales)
+        d["Log Total Assets"] = np.log1p(assets)
+        cat_cols = list(BISAID_CAT_COLS)
+        num_cols = list(BISAID_NUM_COLS) + [
+            "Financing to Sales",
+            "Financing to Assets",
+            "Assets to Sales",
+            "Sales per Labour",
+            "Assets per Labour",
+            "Log Financing Needs",
+            "Log Annual Sales",
+            "Log Total Assets",
+        ]
+        return d, cat_cols, num_cols
+    raise ValueError(f"Unsupported dataset '{dataset_name}'.")
+
+
 def _fit_and_transform_splits(
     df: pd.DataFrame,
     y: np.ndarray,
@@ -481,6 +587,58 @@ def _fit_and_transform_splits(
     X_val_num = num_scaler.transform(val_num_imp).astype(np.float32)
     X_test_num = num_scaler.transform(test_num_imp).astype(np.float32)
 
+    # Leakage-free engineered features (fit strictly on raw_train_df)
+    eng_tr_df, eng_cat_cols, eng_num_cols = engineer_domain_features(raw_train_df, metadata.name)
+    eng_va_df, _, _ = engineer_domain_features(raw_val_df, metadata.name)
+    eng_te_df, _, _ = engineer_domain_features(raw_test_df, metadata.name)
+
+    eng_cat_imputer = SimpleImputer(strategy="most_frequent")
+    eng_num_imputer = SimpleImputer(strategy="median")
+
+    tr_ecat_imp = eng_cat_imputer.fit_transform(eng_tr_df[eng_cat_cols].astype(str))
+    va_ecat_imp = eng_cat_imputer.transform(eng_va_df[eng_cat_cols].astype(str))
+    te_ecat_imp = eng_cat_imputer.transform(eng_te_df[eng_cat_cols].astype(str))
+
+    eng_cat_encoder = OrdinalEncoder(
+        handle_unknown="use_encoded_value",
+        unknown_value=-1,
+        dtype=np.int64,
+    )
+    X_train_eng_cat = eng_cat_encoder.fit_transform(tr_ecat_imp).astype(np.int64)
+    X_val_eng_cat = eng_cat_encoder.transform(va_ecat_imp).astype(np.int64)
+    X_test_eng_cat = eng_cat_encoder.transform(te_ecat_imp).astype(np.int64)
+    eng_cat_cardinalities = [len(cats) + 1 for cats in eng_cat_encoder.categories_]
+    for j, card in enumerate(eng_cat_cardinalities):
+        unk_idx = card - 1
+        X_val_eng_cat[:, j] = np.where(X_val_eng_cat[:, j] < 0, unk_idx, X_val_eng_cat[:, j])
+        X_test_eng_cat[:, j] = np.where(X_test_eng_cat[:, j] < 0, unk_idx, X_test_eng_cat[:, j])
+
+    tr_enum_imp = eng_num_imputer.fit_transform(eng_tr_df[eng_num_cols].astype(float))
+    va_enum_imp = eng_num_imputer.transform(eng_va_df[eng_num_cols].astype(float))
+    te_enum_imp = eng_num_imputer.transform(eng_te_df[eng_num_cols].astype(float))
+
+    eng_power_scaler = PowerTransformer()
+    X_train_eng_num = eng_power_scaler.fit_transform(tr_enum_imp).astype(np.float32)
+    X_val_eng_num = eng_power_scaler.transform(va_enum_imp).astype(np.float32)
+    X_test_eng_num = eng_power_scaler.transform(te_enum_imp).astype(np.float32)
+
+    eng_ohe = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+    tr_ohe = eng_ohe.fit_transform(tr_ecat_imp)
+    va_ohe = eng_ohe.transform(va_ecat_imp)
+    te_ohe = eng_ohe.transform(te_ecat_imp)
+
+    inner_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    eng_target_encoder = TargetEncoder(smooth="auto", cv=inner_cv)
+    tr_te = eng_target_encoder.fit_transform(
+        pd.DataFrame(tr_ecat_imp, columns=eng_cat_cols), y_train
+    )
+    va_te = eng_target_encoder.transform(pd.DataFrame(va_ecat_imp, columns=eng_cat_cols))
+    te_te = eng_target_encoder.transform(pd.DataFrame(te_ecat_imp, columns=eng_cat_cols))
+
+    X_train_hybrid = np.hstack([tr_ohe, tr_te, X_train_eng_num]).astype(np.float32)
+    X_val_hybrid = np.hstack([va_ohe, va_te, X_val_eng_num]).astype(np.float32)
+    X_test_hybrid = np.hstack([te_ohe, te_te, X_test_eng_num]).astype(np.float32)
+
     return PreparedSplit(
         metadata=metadata,
         cat_cardinalities=cat_cardinalities,
@@ -500,6 +658,24 @@ def _fit_and_transform_splits(
         num_imputer=num_imputer,
         cat_encoder=cat_encoder,
         num_scaler=num_scaler,
+        eng_cat_cols=eng_cat_cols,
+        eng_num_cols=eng_num_cols,
+        eng_cat_cardinalities=eng_cat_cardinalities,
+        X_train_eng_cat=X_train_eng_cat,
+        X_train_eng_num=X_train_eng_num,
+        X_val_eng_cat=X_val_eng_cat,
+        X_val_eng_num=X_val_eng_num,
+        X_test_eng_cat=X_test_eng_cat,
+        X_test_eng_num=X_test_eng_num,
+        X_train_hybrid=X_train_hybrid,
+        X_val_hybrid=X_val_hybrid,
+        X_test_hybrid=X_test_hybrid,
+        eng_cat_imputer=eng_cat_imputer,
+        eng_num_imputer=eng_num_imputer,
+        eng_cat_encoder=eng_cat_encoder,
+        eng_power_scaler=eng_power_scaler,
+        eng_ohe=eng_ohe,
+        eng_target_encoder=eng_target_encoder,
     )
 
 
